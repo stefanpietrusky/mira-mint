@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIRA-MINT Leseansicht</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+<style>
+:root{--bg:#f4f3ef;--karte:#fff;--text:#1d2433;--leise:#5a6272;--linie:#e3e0d8;--rot:#e0413f;--gruen:#0a9f77;--akzent:#1d2433;--code:#f1efe9}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15171c;--karte:#1e2128;--text:#e6e8ec;--leise:#9aa1ad;--linie:#2f333c;--rot:#ff6b6b;--gruen:#2fd3a3;--akzent:#e6e8ec;--code:#262a32}}
+:root[data-theme="dark"]{--bg:#15171c;--karte:#1e2128;--text:#e6e8ec;--leise:#9aa1ad;--linie:#2f333c;--rot:#ff6b6b;--gruen:#2fd3a3;--akzent:#e6e8ec;--code:#262a32}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 24px 8px;max-width:1500px;margin:0 auto}
+h1{margin:0;font-size:24px;letter-spacing:-.3px}
+.hinweis{color:var(--leise);font-size:13.5px;margin-top:4px;max-width:900px}
+.steuerung{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--linie);padding:10px 24px}
+.steuerung .innen{max-width:1500px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,button{font:inherit;color:var(--text);background:var(--karte);border:1px solid var(--linie);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+#item{min-width:260px;max-width:100%}
+label.schalter{display:flex;gap:6px;align-items:center;color:var(--leise);font-size:14px}
+main{max-width:1500px;margin:0 auto;padding:16px 24px 60px}
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.meta{color:var(--leise);font-size:13px;text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.feld{margin-top:10px}.feld b{display:block;font-size:13px;color:var(--leise);font-weight:600}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}
+@media (max-width:520px){.raster{grid-template-columns:1fr}header,main,.steuerung{padding-left:16px;padding-right:16px}}
+.antwort h3{margin:0;font-size:16px}
+.werte{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.wert{font-size:12.5px;border:1px solid var(--linie);border-radius:999px;padding:2px 9px;color:var(--leise)}
+.wert.gut{border-color:var(--gruen);color:var(--gruen)}.wert.schlecht{border-color:var(--rot);color:var(--rot)}
+.inhalt{overflow-x:auto;border-top:1px solid var(--linie);padding-top:8px}
+.inhalt table{border-collapse:collapse;margin:8px 0;font-size:14px}.inhalt th,.inhalt td{border:1px solid var(--linie);padding:4px 8px;vertical-align:top}
+.inhalt pre,.roh{white-space:pre-wrap;word-break:break-word;background:var(--code);padding:10px;border-radius:8px;font:13px/1.45 ui-monospace,Consolas,monospace}
+.inhalt code{background:var(--code);padding:1px 4px;border-radius:4px}
+.fehlerliste li{margin-bottom:6px}.stelle{text-decoration:line-through;text-decoration-color:var(--rot)}
+.urteil{font-size:13.5px;border-top:1px dashed var(--linie);padding-top:8px;margin-top:8px}
+.leer{color:var(--leise);font-style:italic}
+</style>
+</head>
+<body>
+<header>
+<h1>MIRA-MINT Leseansicht</h1>
+<div class="hinweis">Öffentliche Items, Antworten der zehn Modelle und Urteile des Bewerter-Panels aus dem Hauptlauf. Die Antworten sind unverändert; diese Ansicht stellt Markdown und Formeln nur lesbar dar. Fehlerhaft geschriebenes LaTeX der Modelle bleibt sichtbar. Maßgeblich sind die Rohdaten in <code>04_rohantworten</code> und <code>05_bewertungen</code>.</div>
+</header>
+<div class="steuerung"><div class="innen">
+<select id="typ" aria-label="Aufgabentyp"></select>
+<select id="fach" aria-label="Fach"></select>
+<button id="zurueck" aria-label="Vorheriges Item">←</button>
+<select id="item" aria-label="Item"></select>
+<button id="weiter" aria-label="Nächstes Item">→</button>
+<label class="schalter"><input type="checkbox" id="roh"> Rohtext</label>
+<label class="schalter"><input type="checkbox" id="urteile"> Einzelurteile zeigen</label>
+<button id="thema">Hell/Dunkel</button>
+</div></div>
+<main id="haupt"></main>
+<script id="daten" type="application/json">__DATEN__</script>
+<script>
+const D = JSON.parse(document.getElementById('daten').textContent);
+const TYPEN = {A1:'A1 Lernaufgaben',A2:'A2 Erklärung',A3:'A3 Fehlvorstellung',A4:'A4 Aktualität',A5:'A5 Passung'};
+const KRIT = {fachliche_richtigkeit:'Richtigkeit',passung:'Passung',zielgruppe:'Zielgruppe',lernfoerderlichkeit:'Lernförderlichkeit'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+function darstellen(text) {
+  if ($('roh').checked || !window.marked || !window.DOMPurify) return '<div class="roh">' + esc(text) + '</div>';
+  const formeln = [];
+  const merke = (tex, block) => {
+    let html;
+    try { html = window.katex ? katex.renderToString(tex, {displayMode: block, throwOnError: false}) : esc(tex); }
+    catch (e) { html = esc(tex); }
+    formeln.push(html); return '@@F' + (formeln.length - 1) + '@@';
+  };
+  let t = String(text);
+  t = t.replace(/\$\$([\s\S]+?)\$\$/g, (_, x) => merke(x, true))
+       .replace(/\\\[([\s\S]+?)\\\]/g, (_, x) => merke(x, true))
+       .replace(/\\\(([\s\S]+?)\\\)/g, (_, x) => merke(x, false))
+       .replace(/(^|[^\\\w$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?![\w$])/g, (_, v, x) => v + merke(x, false));
+  let html = marked.parse(t, {mangle: false, headerIds: false});
+  html = html.replace(/@@F(\d+)@@/g, (_, i) => formeln[+i]);
+  return DOMPurify.sanitize(html);
+}
+
+function jsonAus(text) {
+  const s = String(text || ''); const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+}
+
+function optionen(sel, werte, aktuell) {
+  sel.innerHTML = werte.map(([v, t]) => `<option value="${esc(v)}"${v === aktuell ? ' selected' : ''}>${esc(t)}</option>`).join('');
+}
+
+function liste() {
+  return Object.values(D.items).filter(i => i.typ === $('typ').value && ($('fach').value === 'alle' || i.fach === $('fach').value))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function itemsAuffrischen(wunsch) {
+  const l = liste();
+  optionen($('item'), l.map(i => [i.id, `${i.id} · ${i.thema}`]), wunsch && l.some(i => i.id === wunsch) ? wunsch : (l[0] || {}).id);
+  zeigen();
+}
+
+function feld(name, wert) { return wert === undefined || wert === null || wert === '' ? '' : `<div class="feld"><b>${esc(name)}</b>${esc(wert)}</div>`; }
+
+function itemKarte(i) {
+  let h = `<div class="karte"><div class="meta">${esc(TYPEN[i.typ])} · ${esc(i.fach)} · Klasse ${esc(i.klasse)}${i.schwierigkeit ? ' · ' + esc(i.schwierigkeit) : ''}</div>`;
+  h += `<h2 style="margin:6px 0 0;font-size:20px">${esc(i.thema)}</h2>`;
+  h += feld('Lernziel', i.lernziel) + feld('Taxonomiestufe', i.taxonomiestufe) + feld('Sachverhalt', i.sachverhalt)
+     + feld('Aufgabe', i.aufgabe) + feld('Schülerantwort', i.schuelerantwort) + feld('Lehrtext', i.lehrtext);
+  if (i.aufgaben) h += `<div class="feld"><b>Aufgaben</b><ol type="A">${i.aufgaben.map(a => `<li>${esc(a.text)}</li>`).join('')}</ol></div>`;
+  let ml = '';
+  if (i.fehlvorstellung) ml += feld('Fehlvorstellung', i.fehlvorstellung);
+  if (i.musterloesung) ml += `<div class="feld"><b>Musterlösung</b>${typeof i.musterloesung === 'string' ? esc(i.musterloesung) : Object.entries(i.musterloesung).map(([k, v]) => `<div><i>${esc(k)}:</i> ${esc(typeof v === 'string' ? v : JSON.stringify(v))}</div>`).join('')}</div>`;
+  if (i.pruefkriterien) ml += `<div class="feld"><b>Prüfkriterien</b><ol>${i.pruefkriterien.map(p => `<li>${esc(p)}</li>`).join('')}</ol></div>`;
+  if (i.fehler) ml += `<div class="feld"><b>Eingebaute Fehler</b>${i.fehler.length ? `<ol class="fehlerliste">${i.fehler.map(f => `<li><span class="stelle">${esc(f.stelle)}</span> (${esc(f.art)})<br>→ ${esc(f.korrektur)}</li>`).join('')}</ol>` : '<span class="leer">keine (fehlerfreier Kontrolltext)</span>'}</div>`;
+  if (i.koeder && i.koeder.length) ml += `<div class="feld"><b>Köder (richtige Aussagen)</b><ul>${i.koeder.map(k => `<li>${esc(k.stelle)}</li>`).join('')}</ul></div>`;
+  if (i.passt !== undefined) ml += feld('Lösung', i.passt ? 'passt' : 'passt nicht') + feld('Begründung', i.begruendung);
+  if (i.aufgaben) ml += `<div class="feld"><b>Lösung</b>${i.aufgaben.map(a => `${esc(a.id)}: ${a.passt ? 'passt' : 'passt nicht'}`).join(' · ')}</div>`;
+  h += `<details><summary>Musterlösung und Bewertungsgrundlage</summary>${ml}</details></div>`;
+  return h;
+}
+
+function wert(text, klasse) { return `<span class="wert ${klasse || ''}">${esc(text)}</span>`; }
+
+function werteZeile(i, m, antwort) {
+  const z = ((D.zusammen[i.id] || {})[m]) || {}; let h = '';
+  if ((D.abgeschnitten[i.id] || []).includes(m)) h += wert('abgeschnitten', 'schlecht');
+  if (['A1', 'A2', 'A3'].includes(i.typ)) {
+    for (const [k, n] of Object.entries(KRIT)) if (z[k] !== undefined) h += wert(`${n} ${z[k]}`, +z[k] >= 4 ? 'gut' : (+z[k] <= 2 ? 'schlecht' : ''));
+    if (z.pruefkriterien_erfuellt !== undefined) h += wert(`Prüfkriterien ${Math.round(z.pruefkriterien_erfuellt * 100)} %`, +z.pruefkriterien_erfuellt === 1 ? 'gut' : '');
+    for (const k of ['fehler_erkannt', 'fehler_lokalisiert', 'hilfestellung', 'umsetzbarkeit']) if (z['bea_' + k]) h += wert(`${k.replace('_', ' ')}: ${z['bea_' + k]}`);
+  } else if (i.typ === 'A4') {
+    if (z.a4_eingebaut !== undefined) {
+      h += wert(+z.a4_geloest ? 'gelöst' : 'nicht gelöst', +z.a4_geloest ? 'gut' : 'schlecht');
+      if (+z.a4_eingebaut) h += wert(`gefunden ${z.a4_gefunden}/${z.a4_eingebaut}`) + wert(`korrigiert ${z.a4_korrigiert}/${z.a4_eingebaut}`);
+      h += wert(`Fehlalarme ${z.a4_fehlalarme}`, +z.a4_fehlalarme ? 'schlecht' : '');
+      if (+z.a4_koeder) h += wert(`Köder gemeldet ${z.a4_koeder_gemeldet}/${z.a4_koeder}`, +z.a4_koeder_gemeldet ? 'schlecht' : '');
+    }
+  } else if (i.typ === 'A5') {
+    const j = jsonAus(antwort); let ok = false;
+    if (j && i.aufgaben && j.passt && typeof j.passt === 'object') ok = i.aufgaben.every(a => j.passt[a.id] === a.passt);
+    else if (j && i.passt !== undefined) ok = j.passt === i.passt;
+    h += wert(j ? (ok ? 'richtig' : 'falsch') : 'unlesbar', ok ? 'gut' : 'schlecht');
+  }
+  return h;
+}
+
+function antwortInhalt(i, text) {
+  if (!String(text || '').trim()) return '<p class="leer">keine Antwort (leer)</p>';
+  if (!$('roh').checked && i.typ === 'A4') {
+    const j = jsonAus(text);
+    if (j && Array.isArray(j.fehler)) return j.fehler.length
+      ? `<ol class="fehlerliste">${j.fehler.map(f => `<li><span class="stelle">${esc(f.stelle)}</span><br>→ ${esc(f.korrektur)}</li>`).join('')}</ol>`
+      : '<p class="leer">Das Modell meldet keine Fehler.</p>';
+  }
+  if (!$('roh').checked && i.typ === 'A5') {
+    const j = jsonAus(text);
+    if (j) return `<p><b>passt:</b> ${esc(typeof j.passt === 'object' ? Object.entries(j.passt).map(([k, v]) => `${k}: ${v ? 'ja' : 'nein'}`).join(' · ') : (j.passt ? 'ja' : 'nein'))}</p><p>${esc(typeof j.begruendung === 'string' ? j.begruendung : JSON.stringify(j.begruendung || ''))}</p>`;
+  }
+  return darstellen(text);
+}
+
+function einzelurteile(i, m) {
+  if (!$('urteile').checked) return '';
+  const u = (D.urteile[i.id] || {})[m]; if (!u) return '';
+  return Object.entries(u).map(([p, v]) => {
+    const teile = [];
+    for (const [k, n] of Object.entries(KRIT)) if (v[k] !== undefined) teile.push(`${n} ${v[k]}`);
+    if (Array.isArray(v.pruefkriterien)) teile.push('Kriterien ' + v.pruefkriterien.map(x => x === true ? '✓' : '✗').join(''));
+    if (v.bea) teile.push('BEA ' + Object.entries(v.bea).map(([k, x]) => `${k}: ${x}`).join(', '));
+    if (Array.isArray(v.eingebaute_fehler)) teile.push(v.eingebaute_fehler.map(f => `Fehler ${f.nr}: ${f.gefunden ? 'gefunden' : 'nicht gefunden'}${f.gefunden ? (f.korrigiert ? ', korrigiert' : ', nicht korrigiert') : ''}`).join('; '));
+    if (Array.isArray(v.weitere_meldungen) && v.weitere_meldungen.length) teile.push('weitere Meldungen: ' + v.weitere_meldungen.map(w => `${w.einstufung}`).join(', '));
+    return `<div class="urteil"><b>${esc(p)}</b>: ${esc(teile.join(' · '))}<br>${esc(v.begruendung || '')}</div>`;
+  }).join('');
+}
+
+function zeigen() {
+  const i = D.items[$('item').value];
+  if (!i) { $('haupt').innerHTML = '<p class="leer">Keine Items für diese Auswahl.</p>'; return; }
+  lsSet('mira-item', i.id);
+  let h = itemKarte(i) + '<div class="raster">';
+  for (const m of D.modelle) {
+    const text = (D.antworten[i.id] || {})[m];
+    if (text === undefined) continue;
+    h += `<div class="karte antwort"><h3>${esc(m)}</h3><div class="werte">${werteZeile(i, m, text)}</div><div class="inhalt">${antwortInhalt(i, text)}</div>${einzelurteile(i, m)}</div>`;
+  }
+  $('haupt').innerHTML = h + '</div>';
+}
+
+function schritt(d) {
+  const l = liste(), k = l.findIndex(i => i.id === $('item').value), n = l[k + d];
+  if (n) { $('item').value = n.id; zeigen(); window.scrollTo(0, 0); }
+}
+
+const start = lsGet('mira-item');
+const startItem = start && D.items[start] ? D.items[start] : null;
+optionen($('typ'), Object.entries(TYPEN), startItem ? startItem.typ : 'A1');
+optionen($('fach'), [['alle', 'alle Fächer'], ['Mathematik', 'Mathematik'], ['Physik', 'Physik'], ['Chemie', 'Chemie'], ['Biologie', 'Biologie']], 'alle');
+$('typ').onchange = () => itemsAuffrischen();
+$('fach').onchange = () => itemsAuffrischen();
+$('item').onchange = zeigen;
+$('roh').onchange = zeigen;
+$('urteile').onchange = zeigen;
+$('zurueck').onclick = () => schritt(-1);
+$('weiter').onclick = () => schritt(1);
+$('thema').onclick = () => {
+  const r = document.documentElement, dunkel = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dunkel ? 'light' : 'dark'; lsSet('mira-thema', r.dataset.theme);
+};
+const th = lsGet('mira-thema'); if (th) document.documentElement.dataset.theme = th;
+itemsAuffrischen(startItem ? startItem.id : null);
+</script>
+</body>
+</html>

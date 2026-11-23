@@ -1,0 +1,13 @@
+{
+ "eingefroren": "2026-11-21T10:21:25",
+ "prompt_version": "0.4",
+ "dateien": {
+  "03_code/mintbench/prompts.py": "7bcca329976327f6c862d525c9a6a0a76ce32ccf04c58411724a34882f31460e",
+  "03_code/config/modelle.yaml": "390a5a47ab84e6672aa490ac7404501f127d1e2de3f2fbf8b520e8647ed8ec51",
+  "02_items/A1_lernaufgaben/A1.jsonl": "6c1ca2ae579f8d655e9e79f5145b9827cad0b1978914236040acf748d68fae08",
+  "02_items/A2_erklaerung/A2.jsonl": "38b3acd662e5425810fb53a9eddc507d848c6776d0fca9de5945d8e1f10f486f",
+  "02_items/A3_fehlvorstellung/A3.jsonl": "352f16a0729f7bb5e1f287380c911e1af325d1a3d2c9138edb475d6e24563de3",
+  "02_items/A4_aktualitaet/A4.jsonl": "d31eec15f6a8a8afe0f7108ab9dbc0f9d1e4484a7462be64229b55ca5dbc2fad",
+  "02_items/A5_passung/A5.jsonl": "b811ffc140199763392b0264174eb280113c6aa3fd25ec8bf919eaa87adb8540"
+ }
+}

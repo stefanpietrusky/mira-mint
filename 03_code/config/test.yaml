@@ -1,0 +1,9 @@
+# Nur zum Testen ohne API-Key: python -m mintbench.run --modelle config/test.yaml ...
+kandidaten:
+  - name: dummy-test
+    anbieter: dummy
+    id: dummy
+panel:
+  - name: dummy-bewerter
+    anbieter: dummy
+    id: dummy

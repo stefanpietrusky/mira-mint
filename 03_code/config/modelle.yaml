@@ -1,0 +1,76 @@
+# Welche Modelle getestet werden (kandidaten) und welche bewerten (panel).
+# Stand der Auswahl: Oktober 2026. EINGEFROREN am 21.11.2026 für den Hauptlauf (Prompt-Version 0.4). Nicht mehr ändern.
+#
+# anbieter: ollama | openai | openrouter
+# id:  ollama     -> Name aus "ollama list"; Cloud-Modelle nach "ollama signin" mit Cloud-Tag,
+#                    verfügbare Tags: https://ollama.com/search?c=cloud
+#      openai     -> Modellname aus der OpenAI-API (OPENAI_API_KEY in .env)
+#      openrouter -> Modell-ID von https://openrouter.ai/models (OPENROUTER_API_KEY in .env)
+
+kandidaten:
+  # --- Lokal auf dem Laptop (RTX 4090, 16 GB) ---
+  - name: gpt-oss-20b
+    anbieter: ollama
+    id: "gpt-oss:20b"
+    temperatur: 0
+    seed: 42
+  - name: ministral-3-14b
+    anbieter: ollama
+    id: "ministral-3:14b"
+    temperatur: 0
+    seed: 42
+  - name: gemma4-12b              # Tag bestätigt (ollama pull gemma4:12b, ca. 6,7 GB)
+    anbieter: ollama
+    id: "gemma4:12b"
+    temperatur: 0
+    seed: 42
+  - name: qwen3.6-35b-a3b         # Tag laut Anleitungen; ca. 21-24 GB, läuft teils im RAM; mit Verbindungstest prüfen
+    anbieter: ollama
+    id: "qwen3.6:35b-a3b"
+    temperatur: 0
+    seed: 42
+  # --- Ollama Cloud (nach "ollama signin"): große Varianten derselben Familien ---
+  - name: gpt-oss-120b-cloud      # mit Verbindungstest prüfen
+    anbieter: ollama
+    id: "gpt-oss:120b-cloud"
+    temperatur: 0
+  - name: gemma4-31b-cloud        # Schreibweise laut Ollama-Doku; mit Verbindungstest prüfen
+    anbieter: ollama
+    id: "gemma4:cloud"
+    temperatur: 0
+  # --- Kommerziell ---
+  - name: gpt-6.1-sol             # OpenAI direkt; 2 $ / 10 $ je Mio. Tokens
+    anbieter: openai
+    id: "gpt-6.1-sol"
+    temperatur: null              # Denkmodell: Temperatur wird nicht gesetzt
+    reasoning: medium             # feste Denkstufe, für alle Läufe gleich lassen
+  - name: gpt-6-luna              # OpenAI direkt; kleines, günstiges Modell (0,10 $ / 0,50 $)
+    anbieter: openai
+    id: "gpt-6-luna"
+    temperatur: null
+    reasoning: medium
+  - name: claude-sonnet-5.5
+    anbieter: openrouter
+    id: "anthropic/claude-sonnet-5.5"
+    temperatur: 0
+  - name: gemini-3.8-flash
+    anbieter: openrouter
+    id: "google/gemini-3.8-flash"
+    temperatur: 0
+
+panel:
+  # Drei Modellfamilien: OpenAI, Anthropic, ein großes offenes Modell (über Ollama Cloud).
+  - name: panel-gpt-6.1-sol
+    anbieter: openai
+    id: "gpt-6.1-sol"
+    temperatur: null
+    reasoning: medium
+  - name: panel-claude-sonnet-5.5
+    anbieter: openrouter
+    id: "anthropic/claude-sonnet-5.5"
+    temperatur: null              # mit fester Denkstufe wird die Temperatur nicht gesetzt (wie bei GPT-6.1 Sol)
+    reasoning: medium             # seit 21.11.2026 fest; im Pilot dachte Claude adaptiv ohne feste Stufe
+  - name: panel-deepseek-v4.1-flash   # Ollama Cloud, feste Version vom 17.10.; ca. 0,30 $ / 1,20 $ je Mio. Tokens (Spitzenzeit)
+    anbieter: ollama
+    id: "deepseek-v4.1-flash:1017-cloud"
+    temperatur: 0
