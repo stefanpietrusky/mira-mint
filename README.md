@@ -41,9 +41,12 @@ Code: MIT licence (see `LICENSE`). Items, model outputs and judgements: CC BY 4.
 
 ```bibtex
 @misc{pietrusky2026miramint,
-  author = {Pietrusky, Stefan},
-  title  = {MIRA-MINT: A German Benchmark for Generating and Checking STEM Teaching Material with Language Models},
-  year   = {2026},
-  note   = {arXiv:[ID]}
+  author        = {Pietrusky, Stefan},
+  title         = {{MIRA-MINT}: A German Benchmark for Generating and Checking {STEM} Teaching Material with Language Models},
+  year          = {2026},
+  eprint        = {2612.29149},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  url           = {https://arxiv.org/abs/2612.29149}
 }
 ```
