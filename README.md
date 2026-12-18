@@ -3,7 +3,7 @@
 Code, prompts, model outputs and judgements for **MIRA-MINT: A German Benchmark for Generating and Checking STEM Teaching Material with Language Models** (Stefan Pietrusky, Heidelberg Center for Digital Humanities).
 
 - Dataset (public items and data card): https://huggingface.co/datasets/pietrusky/mira-mint
-- Preprint: [arXiv link]
+- Preprint: [arXiv:2612.29149](https://arxiv.org/abs/2612.29149)
 
 ## What is in this repository
 
